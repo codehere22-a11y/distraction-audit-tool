@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#08080f">
+<title>Distraction Audit — Focus Protocol</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080f; --s1:#0f0f1a; --s2:#161625; --s3:#1e1e32;
+  --ink:#f2f0ff; --muted:#44425a; --muted2:#8886a8;
+  --c1:#ff4560; --c1d:rgba(255,69,96,0.08); --c1b:rgba(255,69,96,0.18);
+  --c2:#ff9f40; --c2d:rgba(255,159,64,0.08); --c2b:rgba(255,159,64,0.18);
+  --c3:#ffdb40; --c3d:rgba(255,219,64,0.08); --c3b:rgba(255,219,64,0.18);
+  --c4:#00e096; --c4d:rgba(0,224,150,0.08); --c4b:rgba(0,224,150,0.18);
+  --c5:#775fff; --c5d:rgba(119,95,255,0.08); --c5b:rgba(119,95,255,0.18);
+  --border:rgba(255,255,255,0.05); --border2:rgba(255,255,255,0.09); --border3:rgba(255,255,255,0.15);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--ink);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* ── SCREENS ── */
+.screen{display:none;} .screen.active{display:block;}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;background:rgba(8,8,15,0.94);backdrop-filter:blur(12px);}
+.tb-logo{font-family:'Courier Prime',monospace;font-size:10px;color:var(--muted);letter-spacing:0.1em;}
+.tb-right{display:flex;align-items:center;gap:10px;}
+.tb-day{font-family:'Courier Prime',monospace;font-size:11px;color:var(--muted2);}
+.tb-nav{font-family:'Courier Prime',monospace;font-size:10px;color:var(--muted2);cursor:pointer;padding:5px 10px;border:1px solid var(--border2);border-radius:5px;transition:all 0.15s;}
+.tb-nav:hover{color:var(--ink);border-color:var(--border3);}
+
+/* ── INTRO ── */
+.intro{padding:52px 20px 80px;max-width:520px;margin:0 auto;}
+.intro-tag{font-family:'Courier Prime',monospace;font-size:9px;color:var(--c1);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:16px;}
+.intro-h{font-size:clamp(36px,9vw,64px);font-weight:800;line-height:0.95;letter-spacing:-0.02em;margin-bottom:16px;}
+.intro-h span{color:var(--c1);}
+.intro-body{font-size:14px;color:var(--muted2);line-height:1.8;margin-bottom:32px;}
+.how-it-works{background:var(--s1);border:1px solid var(--border2);border-radius:14px;padding:20px;margin-bottom:32px;}
+.hiw-title{font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.hiw-steps{display:flex;flex-direction:column;gap:10px;}
+.hiw-step{display:flex;gap:12px;align-items:flex-start;}
+.hiw-num{font-family:'Courier Prime',monospace;font-size:11px;color:var(--c1);min-width:20px;margin-top:1px;}
+.hiw-text{font-size:13px;color:var(--muted2);line-height:1.5;}
+.hiw-text strong{color:var(--ink);font-weight:500;}
+.start-btn{display:block;width:100%;padding:16px;background:var(--c1);color:white;border:none;border-radius:10px;font-size:16px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;letter-spacing:0.02em;transition:all 0.2s;}
+.start-btn:hover{background:#ff6b82;transform:translateY(-1px);}
+.start-btn:active{transform:scale(0.98);}
+
+/* ── LOG SCREEN ── */
+.log-screen{padding:0 0 100px;}
+.day-banner{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.db-left{}
+.db-day{font-family:'Courier Prime',monospace;font-size:10px;color:var(--c1);letter-spacing:0.12em;margin-bottom:2px;}
+.db-title{font-size:18px;font-weight:700;}
+.db-count{font-family:'Courier Prime',monospace;font-size:11px;color:var(--muted2);text-align:right;}
+.db-total{font-size:22px;font-weight:700;color:var(--c1);line-height:1;}
+
+/* CATEGORY BUTTONS — the core logging UI */
+.cat-section{padding:20px;}
+.cs-label{font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+.cat-btn{background:var(--s1);border:1px solid var(--border2);border-radius:14px;padding:16px 14px;cursor:pointer;transition:all 0.15s;text-align:left;position:relative;overflow:hidden;}
+.cat-btn:active{transform:scale(0.97);}
+.cat-btn::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity 0.2s;}
+.cat-btn.pulse::before{animation:catPulse 0.3s forwards;}
+@keyframes catPulse{0%{opacity:0.3;}100%{opacity:0;}}
+.cb-icon{font-size:24px;display:block;margin-bottom:8px;line-height:1;}
+.cb-label{font-size:13px;font-weight:600;display:block;margin-bottom:3px;}
+.cb-count{font-family:'Courier Prime',monospace;font-size:20px;font-weight:700;display:block;line-height:1;}
+.cb-sub{font-family:'Courier Prime',monospace;font-size:8px;color:var(--muted2);margin-top:3px;letter-spacing:0.06em;}
+
+/* Live feed */
+.feed-section{padding:0 20px 20px;}
+.feed-label{font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:12px;}
+.feed-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;scrollbar-width:none;}
+.feed-list::-webkit-scrollbar{display:none;}
+.feed-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--s1);border-radius:8px;animation:feedIn 0.25s ease;}
+@keyframes feedIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:translateX(0);}}
+.fi-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.fi-cat{font-size:12px;font-weight:600;flex:1;}
+.fi-time{font-family:'Courier Prime',monospace;font-size:10px;color:var(--muted);}
+.fi-del{font-family:'Courier Prime',monospace;font-size:10px;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:3px;border:1px solid transparent;transition:all 0.15s;}
+.fi-del:hover{border-color:var(--c1);color:var(--c1);}
+.feed-empty{font-family:'Courier Prime',monospace;font-size:12px;color:var(--muted);text-align:center;padding:24px 0;}
+
+/* Day nav */
+.day-nav{display:flex;gap:8px;padding:16px 20px;border-top:1px solid var(--border);}
+.day-nav-btn{flex:1;padding:12px;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;}
+.day-nav-btn:hover{border-color:var(--border3);color:var(--ink);}
+.day-nav-btn.primary{background:var(--c1);color:white;border-color:var(--c1);}
+.day-nav-btn.primary:hover{background:#ff6b82;}
+.day-nav-btn:active{transform:scale(0.97);}
+.day-nav-btn.done-style{background:var(--c4d);color:var(--c4);border-color:var(--c4b);}
+
+/* ── HEATMAP ── */
+.heatmap-wrap{padding:20px;}
+.hw-title{font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.heatmap-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-bottom:8px;}
+.hm-cell{aspect-ratio:1;border-radius:3px;background:var(--s2);transition:all 0.3s;cursor:default;position:relative;}
+.hm-cell:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--s3);color:var(--ink);font-family:'Courier Prime',monospace;font-size:9px;padding:3px 6px;border-radius:4px;white-space:nowrap;z-index:10;pointer-events:none;}
+.hm-labels{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;}
+.hm-label{font-family:'Courier Prime',monospace;font-size:7px;color:var(--muted);text-align:center;}
+
+/* ── REPORT ── */
+.report{padding:24px 20px 100px;max-width:560px;margin:0 auto;}
+.report-hero{margin-bottom:28px;}
+.rh-tag{font-family:'Courier Prime',monospace;font-size:9px;color:var(--c1);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px;}
+.rh-title{font-size:clamp(28px,7vw,44px);font-weight:800;line-height:1.0;letter-spacing:-0.02em;margin-bottom:8px;}
+.rh-sub{font-size:13px;color:var(--muted2);line-height:1.7;}
+
+/* Score card */
+.score-card{border-radius:16px;padding:24px;margin-bottom:20px;text-align:center;position:relative;overflow:hidden;}
+.sc-bg-dots{position:absolute;inset:0;opacity:0.04;background-image:radial-gradient(circle,white 1px,transparent 1px);background-size:20px 20px;}
+.sc-inner{position:relative;}
+.sc-label{font-family:'Courier Prime',monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:8px;opacity:0.7;}
+.sc-num{font-size:clamp(60px,14vw,96px);font-weight:800;line-height:0.9;letter-spacing:-0.03em;}
+.sc-max{font-family:'Courier Prime',monospace;font-size:13px;opacity:0.5;margin-top:4px;}
+.sc-verdict{font-size:15px;font-weight:600;margin-top:10px;}
+
+/* Top sources */
+.sources-card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;}
+.card-title{font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.source-row{margin-bottom:12px;}
+.source-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.source-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.source-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.source-count{font-family:'Courier Prime',monospace;font-size:12px;color:var(--muted2);}
+.source-bar-track{height:4px;background:var(--s3);border-radius:2px;overflow:hidden;}
+.source-bar-fill{height:100%;border-radius:2px;transition:width 1s cubic-bezier(.4,0,.2,1);}
+
+/* Peak hours */
+.peak-card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;}
+.peak-chart{display:flex;align-items:flex-end;gap:4px;height:60px;margin-bottom:8px;}
+.peak-bar{flex:1;border-radius:3px 3px 0 0;min-height:2px;transition:height 0.8s cubic-bezier(.4,0,.2,1);}
+.peak-labels{display:flex;gap:4px;}
+.peak-label{flex:1;font-family:'Courier Prime',monospace;font-size:7px;color:var(--muted);text-align:center;}
+
+/* Fixes */
+.fixes-card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;}
+.fix-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.fix-item:last-child{border-bottom:none;}
+.fix-num{font-family:'Courier Prime',monospace;font-size:11px;color:var(--c1);min-width:20px;flex-shrink:0;margin-top:1px;}
+.fix-text{font-size:13px;color:var(--muted2);line-height:1.6;flex:1;}
+.fix-text strong{color:var(--ink);font-weight:500;}
+
+/* Share card */
+.share-block{background:var(--s1);border:1px solid var(--border2);border-radius:16px;padding:20px;margin-bottom:16px;text-align:center;}
+.share-big{font-size:clamp(40px,10vw,64px);font-weight:800;line-height:0.9;color:var(--c1);letter-spacing:-0.02em;}
+.share-label{font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted2);letter-spacing:0.1em;margin-top:6px;margin-bottom:8px;}
+.share-sub{font-size:12px;color:var(--muted2);}
+.copy-btn{width:100%;padding:13px;background:var(--c1);color:white;border:none;border-radius:9px;font-size:13px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;transition:all 0.2s;margin-top:12px;letter-spacing:0.02em;}
+.copy-btn:hover{background:#ff6b82;}
+.copy-btn.copied{background:var(--c4);color:#002a1a;}
+.copy-btn:active{transform:scale(0.98);}
+
+/* CTA */
+.report-cta{background:var(--c1d);border:1px solid var(--c1b);border-radius:14px;padding:20px;text-align:center;margin-bottom:16px;}
+.rc-title{font-size:18px;font-weight:700;margin-bottom:6px;}
+.rc-sub{font-size:13px;color:var(--muted2);line-height:1.6;margin-bottom:16px;}
+.rc-btn{display:block;width:100%;padding:14px;background:var(--ink);color:var(--bg);border-radius:9px;font-size:14px;font-weight:700;border:none;cursor:pointer;font-family:'Syne',sans-serif;transition:all 0.2s;}
+.rc-btn:hover{background:white;}
+.rc-btn:active{transform:scale(0.98);}
+
+/* Day progress indicator */
+.day-progress{display:flex;gap:6px;padding:16px 20px;border-top:1px solid var(--border);}
+.dp-dot{flex:1;height:4px;border-radius:2px;background:var(--s3);transition:all 0.3s;}
+.dp-dot.done{background:var(--c4);}
+.dp-dot.active{background:var(--c1);}
+
+/* Misc */
+.section-divider{height:1px;background:var(--border);margin:0 20px 20px;}
+.badge{font-family:'Courier Prime',monospace;font-size:9px;padding:3px 8px;border-radius:4px;font-weight:500;}
+
+@keyframes tapBounce{0%{transform:scale(1);}50%{transform:scale(0.93);}100%{transform:scale(1);}}
+.tap-bounce{animation:tapBounce 0.2s ease;}
+</style>
+</head>
+<body>
+
+<!-- ── SCREEN: INTRO ── -->
+<div class="screen active" id="s-intro">
+  <div class="topbar">
+    <div class="tb-logo">// distraction audit</div>
+    <div class="tb-right"><div class="tb-day">Focus Protocol · Tier 2</div></div>
+  </div>
+  <div class="intro">
+    <div class="intro-tag">3-Day Live Audit</div>
+    <h1 class="intro-h">Know your<br><span>enemy</span><br>exactly.</h1>
+    <p class="intro-body">Most productivity advice fails because it treats all distractions the same. Yours are unique to you — your environment, your habits, your triggers. This audit maps them precisely over 3 days and generates a report built around your actual patterns.</p>
+    <div class="how-it-works">
+      <div class="hiw-title">How it works</div>
+      <div class="hiw-steps">
+        <div class="hiw-step"><div class="hiw-num">01</div><div class="hiw-text"><strong>Tap a button every time you get distracted</strong> during work. One tap, one second — takes no focus to log.</div></div>
+        <div class="hiw-step"><div class="hiw-num">02</div><div class="hiw-text"><strong>Categorise it</strong> with one tap — phone, notification, people, internal anxiety, or boredom. The categories are pre-built.</div></div>
+        <div class="hiw-step"><div class="hiw-num">03</div><div class="hiw-text"><strong>After 3 days</strong>, your full distraction map generates automatically — peak vulnerability times, top triggers, and your personalised fix protocol.</div></div>
+      </div>
+    </div>
+    <button class="start-btn" onclick="startAudit()">Start my 3-day audit →</button>
+  </div>
+</div>
+
+<!-- ── SCREEN: LOG ── -->
+<div class="screen" id="s-log">
+  <div class="topbar">
+    <div class="tb-logo">// distraction audit</div>
+    <div class="tb-right">
+      <div class="tb-day" id="tb-day-label">Day 1</div>
+      <div class="tb-nav" onclick="showReport()">Report →</div>
+    </div>
+  </div>
+
+  <div class="log-screen">
+    <!-- Day banner -->
+    <div class="day-banner">
+      <div class="db-left">
+        <div class="db-day" id="banner-day">DAY 1 OF 3</div>
+        <div class="db-title" id="banner-title">Foundation</div>
+      </div>
+      <div class="db-count">
+        <div class="db-total" id="banner-count">0</div>
+        <div style="font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);">TODAY</div>
+      </div>
+    </div>
+
+    <!-- Category tap buttons -->
+    <div class="cat-section">
+      <div class="cs-label">Tap when distracted</div>
+      <div class="cat-grid" id="cat-grid"></div>
+      <div style="font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);text-align:center;margin-top:-8px;margin-bottom:8px;">// one tap per distraction · takes one second · do it the moment it happens</div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Live feed -->
+    <div class="feed-section">
+      <div class="feed-label">Today's log — <span id="feed-count">0</span> entries</div>
+      <div class="feed-list" id="feed-list"><div class="feed-empty">No distractions logged yet today</div></div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="section-divider"></div>
+    <div class="heatmap-wrap">
+      <div class="hw-title">Today's distraction heatmap — by hour</div>
+      <div class="heatmap-grid" id="heatmap-grid"></div>
+      <div class="hm-labels" id="hm-labels"></div>
+    </div>
+
+    <!-- Day navigation -->
+    <div class="section-divider"></div>
+    <div class="day-nav" id="day-nav"></div>
+    <div class="day-progress" id="day-progress"></div>
+  </div>
+</div>
+
+<!-- ── SCREEN: REPORT ── -->
+<div class="screen" id="s-report">
+  <div class="topbar">
+    <div class="tb-logo">// distraction audit</div>
+    <div class="tb-right">
+      <div class="tb-nav" onclick="showLog()">← Back to audit</div>
+    </div>
+  </div>
+  <div class="report" id="report-body"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   DATA
+════════════════════════════════════════════ */
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+
+const CATS = [
+  { id:'phone',   label:'Phone / Social',    icon:'📱', color:'#ff4560', bg:'rgba(255,69,96,0.08)',   border:'rgba(255,69,96,0.2)',   fix:'Move all social apps to a folder on page 3 of your phone. Require 2 taps to access. Put your phone in another room during focus blocks.' },
+  { id:'notif',   label:'Notification',      icon:'🔔', color:'#ff9f40', bg:'rgba(255,159,64,0.08)',  border:'rgba(255,159,64,0.2)',  fix:'Turn off every notification except calls from saved contacts. Schedule two 15-minute "inbox windows" daily — one at 11am, one at 4pm.' },
+  { id:'people',  label:'Person / Meeting',  icon:'👥', color:'#ffdb40', bg:'rgba(255,219,64,0.08)',  border:'rgba(255,219,64,0.2)',  fix:'Signal unavailability with headphones or a door sign during your focus block. Tell your closest 3 colleagues your deep work hours explicitly.' },
+  { id:'internal',label:'Internal / Anxiety',icon:'🧠', color:'#00e096', bg:'rgba(0,224,150,0.08)',   border:'rgba(0,224,150,0.2)',   fix:'Run a 5-minute brain dump before each focus session. Write every open loop, worry, and undone task onto paper. This clears working memory.' },
+  { id:'boredom', label:'Boredom / Avoidance',icon:'😶', color:'#775fff', bg:'rgba(119,95,255,0.08)', border:'rgba(119,95,255,0.2)',  fix:'Practice deliberate boredom daily — 10 minutes without your phone in a quiet moment. This rewires the discomfort reflex that causes avoidance.' },
+  { id:'other',   label:'Other',             icon:'⚡', color:'#ff4560', bg:'rgba(255,69,96,0.04)',   border:'rgba(255,69,96,0.12)',  fix:'Log the specific trigger next time. Unclassified distractions often share a pattern — identifying it is the first step to fixing it.' },
+];
+
+let auditData = load('da_data', { days: [{entries:[]},{entries:[]},{entries:[]}], startDate:null, currentDay:0 });
+let currentDay = auditData.currentDay || 0;
+let startDate = auditData.startDate;
+
+function saveAudit(){ save('da_data', auditData); }
+
+function getAllEntries(){ return auditData.days.flatMap(d => d.entries); }
+function getDayEntries(d){ return auditData.days[d] ? auditData.days[d].entries : []; }
+
+/* ════════════════════════════════════════════
+   SCREENS
+════════════════════════════════════════════ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function startAudit(){
+  if (!startDate) {
+    startDate = new Date().toISOString();
+    auditData.startDate = startDate;
+    saveAudit();
+  }
+  showLog();
+}
+
+function showLog(){
+  renderLog();
+  showScreen('s-log');
+}
+
+function showReport(){
+  renderReport();
+  showScreen('s-report');
+}
+
+/* ════════════════════════════════════════════
+   LOG SCREEN
+════════════════════════════════════════════ */
+const DAY_TITLES = ['Baseline', 'Deep Scan', 'Confirmation'];
+const DAY_GOALS = [
+  'Log every distraction honestly. No judgment — just data.',
+  'Notice patterns forming. Which category is dominating?',
+  'Final confirmation. Your report generates after today.'
+];
+
+function renderLog(){
+  const d = currentDay;
+  document.getElementById('tb-day-label').textContent = `Day ${d+1}`;
+  document.getElementById('banner-day').textContent = `DAY ${d+1} OF 3`;
+  document.getElementById('banner-title').textContent = DAY_TITLES[d];
+  const entries = getDayEntries(d);
+  document.getElementById('banner-count').textContent = entries.length;
+
+  // Category buttons
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML = '';
+  CATS.forEach(cat => {
+    const count = entries.filter(e => e.cat === cat.id).length;
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.style.cssText = `background:${cat.bg};border-color:${cat.border};`;
+    btn.innerHTML = `
+      <span class="cb-icon">${cat.icon}</span>
+      <span class="cb-label" style="color:${cat.color}">${cat.label}</span>
+      <span class="cb-count" style="color:${cat.color}">${count}</span>
+      <span class="cb-sub">TAPS TODAY</span>`;
+    btn.onclick = () => logDistraction(cat.id, btn);
+    grid.appendChild(btn);
+  });
+
+  renderFeed(d);
+  renderHeatmap(d);
+  renderDayNav(d);
+  renderDayProgress();
+}
+
+function logDistraction(catId, btn){
+  const now = new Date();
+  const entry = { cat: catId, ts: now.toISOString(), hour: now.getHours(), min: now.getMinutes() };
+  auditData.days[currentDay].entries.push(entry);
+  saveAudit();
+
+  // Button pulse
+  btn.classList.add('pulse','tap-bounce');
+  setTimeout(() => btn.classList.remove('pulse','tap-bounce'), 400);
+
+  // Haptic
+  if ('vibrate' in navigator) navigator.vibrate(30);
+
+  // Update count on button
+  const countEl = btn.querySelector('.cb-count');
+  const entries = getDayEntries(currentDay);
+  const catEntries = entries.filter(e => e.cat === catId);
+  if (countEl) countEl.textContent = catEntries.length;
+
+  // Update banner
+  document.getElementById('banner-count').textContent = entries.length;
+
+  // Update feed
+  renderFeed(currentDay);
+  renderHeatmap(currentDay);
+}
+
+function renderFeed(d){
+  const entries = getDayEntries(d);
+  const list = document.getElementById('feed-list');
+  document.getElementById('feed-count').textContent = entries.length;
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="feed-empty">No distractions logged yet today</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  [...entries].reverse().forEach((e, i) => {
+    const realIdx = entries.length - 1 - i;
+    const cat = CATS.find(c => c.id === e.cat);
+    if (!cat) return;
+    const t = new Date(e.ts);
+    const timeStr = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+    const el = document.createElement('div');
+    el.className = 'feed-item';
+    el.innerHTML = `
+      <div class="fi-dot" style="background:${cat.color}"></div>
+      <div class="fi-cat">${cat.icon} ${cat.label}</div>
+      <div class="fi-time">${timeStr}</div>
+      <div class="fi-del" onclick="deleteEntry(${d},${realIdx})">×</div>`;
+    list.appendChild(el);
+  });
+}
+
+function deleteEntry(dayIdx, entryIdx){
+  auditData.days[dayIdx].entries.splice(entryIdx, 1);
+  saveAudit();
+  renderLog();
+}
+
+function renderHeatmap(d){
+  const entries = getDayEntries(d);
+  const hours = Array(12).fill(0);
+  entries.forEach(e => {
+    const slot = Math.min(Math.floor(e.hour / 2), 11);
+    hours[slot]++;
+  });
+  const maxH = Math.max(...hours, 1);
+  const grid = document.getElementById('heatmap-grid');
+  const labels = document.getElementById('hm-labels');
+  grid.innerHTML = '';
+  labels.innerHTML = '';
+  const hourLabels = ['6a','8a','10a','12p','2p','4p','6p','8p','10p','12a','2a','4a'];
+  hours.forEach((cnt, i) => {
+    const intensity = cnt / maxH;
+    const cell = document.createElement('div');
+    cell.className = 'hm-cell';
+    cell.style.background = cnt === 0 ? 'var(--s2)' :
+      `rgba(255,69,96,${Math.max(0.08, intensity * 0.85)})`;
+    cell.setAttribute('data-tip', `${hourLabels[i]}: ${cnt} distractions`);
+    grid.appendChild(cell);
+    const lbl = document.createElement('div');
+    lbl.className = 'hm-label';
+    lbl.textContent = hourLabels[i];
+    labels.appendChild(lbl);
+  });
+}
+
+function renderDayNav(d){
+  const nav = document.getElementById('day-nav');
+  nav.innerHTML = '';
+
+  if (d > 0) {
+    const prev = document.createElement('button');
+    prev.className = 'day-nav-btn';
+    prev.textContent = `← Day ${d}`;
+    prev.onclick = () => { currentDay--; auditData.currentDay=currentDay; saveAudit(); renderLog(); };
+    nav.appendChild(prev);
+  }
+
+  const totalEntries = getAllEntries().length;
+
+  if (d < 2) {
+    const next = document.createElement('button');
+    next.className = 'day-nav-btn primary';
+    next.textContent = `Move to Day ${d+2} →`;
+    next.onclick = () => {
+      currentDay++;
+      auditData.currentDay = currentDay;
+      saveAudit();
+      renderLog();
+    };
+    nav.appendChild(next);
+  } else {
+    const reportBtn = document.createElement('button');
+    reportBtn.className = 'day-nav-btn done-style';
+    reportBtn.textContent = totalEntries >= 3 ? 'Generate my report →' : `Need ${3-totalEntries} more entries`;
+    reportBtn.onclick = () => {
+      if (totalEntries >= 3) showReport();
+    };
+    if (totalEntries < 3) reportBtn.style.opacity = '0.5';
+    nav.appendChild(reportBtn);
+  }
+}
+
+function renderDayProgress(){
+  const prog = document.getElementById('day-progress');
+  prog.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement('div');
+    dot.className = `dp-dot ${i < currentDay ? 'done' : i === currentDay ? 'active' : ''}`;
+    prog.appendChild(dot);
+  }
+}
+
+/* ════════════════════════════════════════════
+   REPORT
+════════════════════════════════════════════ */
+function renderReport(){
+  const all = getAllEntries();
+  const total = all.length;
+
+  if (total === 0) {
+    document.getElementById('report-body').innerHTML = `
+      <div class="report-hero">
+        <div class="rh-tag">No data yet</div>
+        <div class="rh-title">Log some distractions first.</div>
+        <div class="rh-sub">Go back and tap the category buttons each time you get distracted during a work session.</div>
+        <button class="start-btn" style="margin-top:24px;" onclick="showLog()">← Start logging</button>
+      </div>`;
+    return;
+  }
+
+  // Category counts
+  const catCounts = {};
+  CATS.forEach(c => catCounts[c.id] = 0);
+  all.forEach(e => { if (catCounts[e.cat] !== undefined) catCounts[e.cat]++; });
+
+  const sorted = CATS.map(c => ({...c, count: catCounts[c.id]}))
+    .sort((a,b) => b.count - a.count)
+    .filter(c => c.count > 0);
+
+  // Hour analysis
+  const hourCounts = Array(24).fill(0);
+  all.forEach(e => hourCounts[e.hour]++);
+  const peakHour = hourCounts.indexOf(Math.max(...hourCounts));
+  const peakLabel = peakHour < 12 ? `${peakHour||12}am` : `${peakHour===12?12:peakHour-12}pm`;
+
+  // Daily average
+  const daysLogged = auditData.days.filter(d => d.entries.length > 0).length || 1;
+  const avgPerDay = Math.round(total / daysLogged);
+
+  // Focus score (inverse of distractions per hour, approximate)
+  const hoursTracked = Math.max(3, daysLogged * 4); // approximate 4hr work sessions
+  const distractionsPerHour = total / hoursTracked;
+  const focusScore = Math.max(10, Math.round(100 - distractionsPerHour * 8));
+
+  // Top category
+  const top = sorted[0];
+
+  // Score color
+  const scoreColor = focusScore >= 70 ? '#00e096' : focusScore >= 45 ? '#ff9f40' : '#ff4560';
+  const verdict = focusScore >= 70
+    ? 'Moderate distraction. Systems will unlock the next level.'
+    : focusScore >= 45
+    ? 'High distraction. Your fixes are clear and achievable.'
+    : 'Critical. Your attention needs structural intervention — fast.';
+
+  // Peak hour bar data (group by 2hr blocks)
+  const blocks = Array(12).fill(0);
+  all.forEach(e => blocks[Math.min(Math.floor(e.hour/2), 11)]++);
+  const maxB = Math.max(...blocks, 1);
+  const blockLabels = ['6a','8a','10a','12p','2p','4p','6p','8p','10p','12a','2a','4a'];
+
+  // Personalised fixes for top 3 sources
+  const top3 = sorted.slice(0, 3);
+
+  // Build report HTML
+  let barsHtml = '', labelsHtml = '';
+  blocks.forEach((cnt, i) => {
+    const h = Math.max(3, Math.round((cnt/maxB)*60));
+    const isPeak = cnt === maxB && cnt > 0;
+    barsHtml += `<div class="peak-bar" style="height:${h}px;background:${isPeak?'#ff4560':'rgba(255,69,96,0.25)'}"></div>`;
+    labelsHtml += `<div class="peak-label">${blockLabels[i]}</div>`;
+  });
+
+  let sourcesHtml = '';
+  sorted.forEach(cat => {
+    const pct = Math.round((cat.count / total) * 100);
+    sourcesHtml += `<div class="source-row">
+      <div class="source-top">
+        <div class="source-name"><div class="source-dot" style="background:${cat.color}"></div>${cat.icon} ${cat.label}</div>
+        <div class="source-count">${cat.count} × (${pct}%)</div>
+      </div>
+      <div class="source-bar-track"><div class="source-bar-fill" style="width:0%;background:${cat.color};" data-w="${pct}"></div></div>
+    </div>`;
+  });
+
+  let fixesHtml = '';
+  top3.forEach((cat, i) => {
+    fixesHtml += `<div class="fix-item">
+      <div class="fix-num">0${i+1}</div>
+      <div class="fix-text"><strong>${cat.icon} ${cat.label}:</strong> ${cat.fix}</div>
+    </div>`;
+  });
+
+  const shareText = `My 3-day distraction audit results:\n\n📊 ${total} distractions logged\n⚠️ Biggest trigger: ${top ? top.label : 'Mixed'}\n⏰ Peak vulnerability: ${peakLabel}\n📉 Focus score: ${focusScore}/100\n\nNow I know exactly what to fix.\n\nAudit yours → focusprotocol.co/audit`;
+
+  document.getElementById('report-body').innerHTML = `
+    <div class="report-hero">
+      <div class="rh-tag">3-Day Audit Complete · ${total} data points</div>
+      <h2 class="rh-title">Your distraction<br>map.</h2>
+      <p class="rh-sub">Based on ${total} logged distractions across ${daysLogged} day${daysLogged!==1?'s':''}. Your patterns are real. Your fixes are specific.</p>
+    </div>
+
+    <div class="score-card" style="background:${scoreColor === '#ff4560' ? 'rgba(255,69,96,0.06)' : scoreColor==='#ff9f40'?'rgba(255,159,64,0.06)':'rgba(0,224,150,0.06)'};border:1px solid ${scoreColor}22;">
+      <div class="sc-bg-dots"></div>
+      <div class="sc-inner">
+        <div class="sc-label" style="color:${scoreColor}">FOCUS DISRUPTION SCORE</div>
+        <div class="sc-num" style="color:${scoreColor}">${focusScore}</div>
+        <div class="sc-max">out of 100</div>
+        <div class="sc-verdict">${verdict}</div>
+      </div>
+    </div>
+
+    <div class="sources-card">
+      <div class="card-title">Your top distraction sources</div>
+      ${sourcesHtml}
+    </div>
+
+    <div class="peak-card">
+      <div class="card-title">Peak vulnerability hours</div>
+      <div class="peak-chart">${barsHtml}</div>
+      <div class="peak-labels">${labelsHtml}</div>
+      <div style="margin-top:12px;padding:10px 12px;background:var(--s2);border-radius:8px;">
+        <span style="font-family:'Courier Prime',monospace;font-size:9px;color:var(--muted);">MOST VULNERABLE: </span>
+        <span style="font-family:'Courier Prime',monospace;font-size:12px;color:var(--c1);">${peakLabel} window · ${hourCounts[peakHour]} distractions</span>
+      </div>
+    </div>
+
+    <div class="fixes-card">
+      <div class="card-title">Your personalised fix protocol</div>
+      ${fixesHtml}
+    </div>
+
+    <div class="sources-card">
+      <div class="card-title">By the numbers</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:var(--s2);border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:28px;font-weight:800;color:var(--c1);">${total}</div>
+          <div style="font-family:'Courier Prime',monospace;font-size:8px;color:var(--muted);margin-top:3px;">TOTAL DISTRACTIONS</div>
+        </div>
+        <div style="background:var(--s2);border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:28px;font-weight:800;color:var(--c2);">${avgPerDay}</div>
+          <div style="font-family:'Courier Prime',monospace;font-size:8px;color:var(--muted);margin-top:3px;">PER DAY (AVG)</div>
+        </div>
+        <div style="background:var(--s2);border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:28px;font-weight:800;color:var(--c3);">${top ? Math.round((top.count/total)*100) : 0}%</div>
+          <div style="font-family:'Courier Prime',monospace;font-size:8px;color:var(--muted);margin-top:3px;">${top ? top.label.toUpperCase() : 'TOP SOURCE'}</div>
+        </div>
+        <div style="background:var(--s2);border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:28px;font-weight:800;color:var(--c4);">${Math.round(total * 15 / 60)}h</div>
+          <div style="font-family:'Courier Prime',monospace;font-size:8px;color:var(--muted);margin-top:3px;">FOCUS LOST PER DAY</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="share-block">
+      <div class="share-big">${total}</div>
+      <div class="share-label">DISTRACTIONS IN ${daysLogged} DAY${daysLogged!==1?'S':''}</div>
+      <div class="share-sub">${top ? top.icon + ' ' + top.label + ' is my #1 trigger · ' : ''}Focus score: ${focusScore}/100</div>
+      <button class="copy-btn" id="copy-share" onclick="copyShare('${shareText.replace(/'/g,"\\'")}')">Copy my results to share</button>
+    </div>
+
+    <div class="report-cta">
+      <div class="rc-title">Now fix it.</div>
+      <div class="rc-sub">The Focus Protocol app implements all three fixes from your personalised protocol. Free, mobile-ready, starts today.</div>
+      <button class="rc-btn" onclick="window.open('focus-protocol.html','_self')">Get the Focus Protocol — Free →</button>
+    </div>
+
+    <button style="display:block;width:100%;padding:13px;background:transparent;color:var(--muted2);border:1px solid var(--border2);border-radius:9px;font-family:'Syne',sans-serif;font-size:13px;cursor:pointer;margin-bottom:20px;transition:all 0.15s;" onclick="resetAudit()">Start a new audit</button>`;
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.source-bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+}
+
+function copyShare(text){
+  const btn = document.getElementById('copy-share');
+  if (navigator.clipboard) navigator.clipboard.writeText(text.replace(/\\n/g,'\n'));
+  if (btn) {
+    btn.textContent = '✓ Copied — paste anywhere';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy my results to share'; btn.classList.remove('copied'); }, 3000);
+  }
+}
+
+function resetAudit(){
+  if (!confirm('Reset all audit data and start again?')) return;
+  auditData = { days:[{entries:[]},{entries:[]},{entries:[]}], startDate:null, currentDay:0 };
+  currentDay = 0;
+  startDate = null;
+  saveAudit();
+  showScreen('s-intro');
+}
+
+/* ════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════ */
+if (auditData.startDate) {
+  currentDay = auditData.currentDay || 0;
+  showLog();
+} else {
+  showScreen('s-intro');
+}
+</script>
+</body>
+</html>
